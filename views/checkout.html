@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MobileZone - Checkout</title>
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+  <header>
+    <div class="logo">
+      <img src="/images/logo.png" alt="MobileZone Logo">
+      <h1>MobileZone</h1>
+    </div>
+    <nav>
+      <a href="/">Home</a>
+      <a href="/products">Products</a>
+      <a href="/cart">Cart</a>
+      <a href="/login">Login</a>
+      <a href="/register">Register</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="checkout-section">
+      <h2>Checkout</h2>
+      <div class="checkout-container">
+        <div class="order-summary">
+          <h3>Order Summary</h3>
+          <div id="orderItems"></div>
+          <div class="order-totals">
+            <p>Subtotal: <span id="checkoutSubtotal">$0.00</span></p>
+            <p>Tax (10%): <span id="checkoutTax">$0.00</span></p>
+            <p class="total">Total: <span id="checkoutTotal">$0.00</span></p>
+          </div>
+        </div>
+
+        <form id="checkoutForm" class="checkout-form">
+          <fieldset>
+            <legend>Shipping Information</legend>
+            <div class="form-group">
+              <label for="street">Street Address:</label>
+              <input type="text" id="street" name="street" required>
+            </div>
+            <div class="form-group">
+              <label for="city">City:</label>
+              <input type="text" id="city" name="city" required>
+            </div>
+            <div class="form-group">
+              <label for="zipCode">Zip Code:</label>
+              <input type="text" id="zipCode" name="zipCode" required>
+            </div>
+          </fieldset>
+
+          <fieldset>
+            <legend>Payment Information</legend>
+            <div class="form-group">
+              <label for="paymentMethod">Payment Method:</label>
+              <select id="paymentMethod" name="paymentMethod" required>
+                <option value="">Select Payment Method</option>
+                <option value="credit_card">Credit Card</option>
+                <option value="debit_card">Debit Card</option>
+              </select>
+            </div>
+
+            <div id="cardDetails" class="card-details" style="display: none;">
+              <div class="form-group">
+                <label for="cardNumber">Card Number:</label>
+                <input type="text" id="cardNumber" name="cardNumber" placeholder="1234 5678 9012 3456" maxlength="19">
+              </div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="expiryDate">Expiry Date:</label>
+                  <input type="text" id="expiryDate" name="expiryDate" placeholder="MM/YY" maxlength="5">
+                </div>
+                <div class="form-group">
+                  <label for="cvv">CVV:</label>
+                  <input type="text" id="cvv" name="cvv" placeholder="123" maxlength="3">
+                </div>
+              </div>
+            </div>
+          </fieldset>
+
+          <button type="submit" class="btn btn-large">Place Order</button>
+          <button type="button" onclick="goBackToCart()" class="btn btn-secondary">Back to Cart</button>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <p>&copy; 2025 MobileZone. All rights reserved.</p>
+  </footer>
+
+  <script src="/js/app.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', function() {
+      const cart = JSON.parse(localStorage.getItem('cart') || '[]');
+      
+      if (cart.length === 0) {
+        document.querySelector('.checkout-container').innerHTML = '<p>Your cart is empty. <a href="/products">Continue shopping</a></p>';
+        return;
+      }
+
+      // Display order items
+      const orderItems = document.getElementById('orderItems');
+      let subtotal = 0;
+      orderItems.innerHTML = cart.map(item => {
+        const itemTotal = item.price * item.quantity;
+        subtotal += itemTotal;
+        return `
+          <div class="order-item">
+            <span>${item.name} x ${item.quantity}</span>
+            <span>$${itemTotal.toFixed(2)}</span>
+          </div>
+        `;
+      }).join('');
+
+      const tax = subtotal * 0.1;
+      const total = subtotal + tax;
+      document.getElementById('checkoutSubtotal').textContent = `$${subtotal.toFixed(2)}`;
+      document.getElementById('checkoutTax').textContent = `$${tax.toFixed(2)}`;
+      document.getElementById('checkoutTotal').textContent = `$${total.toFixed(2)}`;
+
+      // Show card details when credit/debit card is selected
+      document.getElementById('paymentMethod').addEventListener('change', function() {
+        const cardDetails = document.getElementById('cardDetails');
+        if (this.value === 'credit_card' || this.value === 'debit_card') {
+          cardDetails.style.display = 'block';
+        } else {
+          cardDetails.style.display = 'none';
+        }
+      });
+
+      // Format card number input
+      document.getElementById('cardNumber').addEventListener('input', function(e) {
+        let value = e.target.value.replace(/\s/g, '');
+        let formattedValue = value.replace(/(\d{4})/g, '$1 ').trim();
+        e.target.value = formattedValue;
+      });
+
+      // Format expiry date input
+      document.getElementById('expiryDate').addEventListener('input', function(e) {
+        let value = e.target.value.replace(/\D/g, '');
+        if (value.length >= 2) {
+          value = value.slice(0, 2) + '/' + value.slice(2, 4);
+        }
+        e.target.value = value;
+      });
+
+      // CVV input - numbers only
+      document.getElementById('cvv').addEventListener('input', function(e) {
+        e.target.value = e.target.value.replace(/\D/g, '');
+      });
+
+      // Handle form submission
+      document.getElementById('checkoutForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        
+        const paymentMethod = document.getElementById('paymentMethod').value;
+        if (!paymentMethod) {
+          alert('Please select a payment method');
+          return;
+        }
+
+        if (paymentMethod === 'credit_card' || paymentMethod === 'debit_card') {
+          const cardNumber = document.getElementById('cardNumber').value.replace(/\s/g, '');
+          const expiryDate = document.getElementById('expiryDate').value;
+          const cvv = document.getElementById('cvv').value;
+
+          if (!cardNumber || cardNumber.length < 13) {
+            alert('Please enter a valid card number');
+            return;
+          }
+          if (!expiryDate || !expiryDate.includes('/')) {
+            alert('Please enter a valid expiry date (MM/YY)');
+            return;
+          }
+          if (!cvv || cvv.length < 3) {
+            alert('Please enter a valid CVV');
+            return;
+          }
+        }
+
+        // Process order
+        const orderData = {
+          products: JSON.stringify(cart),
+          totalAmount: parseFloat(document.getElementById('checkoutTotal').textContent.replace('$', '')),
+          paymentMethod: paymentMethod,
+          cardNumber: document.getElementById('cardNumber').value.replace(/\s/g, ''),
+          expiryDate: document.getElementById('expiryDate').value,
+          cvv: document.getElementById('cvv').value,
+          street: document.getElementById('street').value,
+          city: document.getElementById('city').value,
+          zipCode: document.getElementById('zipCode').value
+        };
+
+        // Send order to server
+        fetch('/orders/checkout', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/x-www-form-urlencoded',
+          },
+          body: new URLSearchParams(orderData)
+        })
+        .then(response => {
+          if (response.ok) {
+            localStorage.removeItem('cart');
+            const msg = document.createElement('div');
+            msg.textContent = 'Order placed successfully! Redirecting to home...';
+            msg.style.position = 'fixed';
+            msg.style.top = '20px';
+            msg.style.left = '50%';
+            msg.style.transform = 'translateX(-50%)';
+            msg.style.background = '#28a745';
+            msg.style.color = '#fff';
+            msg.style.padding = '12px 20px';
+            msg.style.borderRadius = '6px';
+            msg.style.boxShadow = '0 4px 12px rgba(0,0,0,0.15)';
+            msg.style.zIndex = '9999';
+            document.body.appendChild(msg);
+            setTimeout(() => { msg.style.transition = 'opacity 0.4s'; msg.style.opacity = '0'; }, 1800);
+            setTimeout(() => { if (msg.parentNode) msg.parentNode.removeChild(msg); window.location.href = '/'; }, 2300);
+          } else {
+            alert('Error placing order. Please try again.');
+          }
+        })
+        .catch(error => {
+          console.error('Error:', error);
+          alert('Error placing order. Please try again.');
+        });
+      });
+    });
+
+    function goBackToCart() {
+      window.location.href = '/cart';
+    }
+  </script>
+</body>
+</html>

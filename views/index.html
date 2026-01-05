@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MobileZone - Home</title>
+  <link rel="stylesheet" href="/css/styles.css?v=2">
+</head>
+<body>
+  <header>
+    <div class="logo">
+      <img src="/images/logo.png" alt="MobileZone Logo">
+      <h1>MobileZone</h1>
+    </div>
+    <nav>
+      <a href="/">Home</a>
+      <a href="/products">Products</a>
+      <a href="/cart">Cart</a>
+      <a href="/login">Login</a>
+      <a href="/register">Register</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero">
+      <h2>Welcome to MobileZone</h2>
+      <p>Your one-stop shop for the latest mobile devices</p>
+      <a id="shopNowBtn" href="/login" class="btn">Shop Now</a>
+    </section>
+
+    <section class="featured-products">
+      <h3>Featured Products</h3>
+      <div class="product-grid" id="homeProductsGrid">
+        <!-- Public products will be dynamically loaded here -->
+      </div>
+      <p id="pleaseLoginMsg" style="display:none; color:#666; margin-top:12px;">Please log in to access shopping features.</p>
+    </section>
+  </main>
+
+  <footer>
+    <p>&copy; 2025 MobileZone. All rights reserved.</p>
+  </footer>
+
+  <script src="/js/app.js"></script>
+  <script>
+    (function(){
+      const shopBtn = document.getElementById('shopNowBtn');
+      const pleaseMsg = document.getElementById('pleaseLoginMsg');
+      const grid = document.getElementById('homeProductsGrid');
+      let isLoggedIn = false;
+
+      // Check login state (non-blocking)
+      fetch('/api/products', { method: 'GET', credentials: 'same-origin' })
+        .then(res => {
+          const ct = res.headers.get('content-type') || '';
+          if (res.ok && ct.includes('application/json')) {
+            isLoggedIn = true;
+            shopBtn.href = '/products';
+            pleaseMsg.style.display = 'none';
+          } else {
+            isLoggedIn = false;
+            shopBtn.href = '/login';
+            pleaseMsg.style.display = 'block';
+          }
+        })
+        .catch(() => {
+          isLoggedIn = false;
+          shopBtn.href = '/login';
+          pleaseMsg.style.display = 'block';
+        })
+        .finally(() => {
+          // Load public products for display (images and info) regardless of login
+          fetch('/api/public/products')
+            .then(r => r.json())
+            .then(products => {
+              grid.innerHTML = products.slice(0,4).map(p => `
+                <div class="product-card">
+                  <img src="${p.image}" alt="${p.name}">
+                  <h3>${p.name}</h3>
+                  <p>${p.description.substring(0,80)}...</p>
+                  <p class="price">$${p.price}</p>
+                  <a href="${isLoggedIn? '/product/'+p._id : '/login'}" class="btn">View Details</a>
+                  <button onclick="${isLoggedIn? `addToCart('${p._id}','${p.name}',${p.price})` : `window.location='/login'`}" class="btn">${isLoggedIn? 'Add to Cart' : 'Login to Buy'}</button>
+                </div>
+              `).join('');
+            })
+            .catch(() => {
+              grid.innerHTML = '<p style="color:#666">Unable to load featured products.</p>';
+            });
+        });
+    })();
+  </script>
+</body>
+</html>

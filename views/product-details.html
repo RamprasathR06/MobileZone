@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MobileZone - Product Details</title>
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+  <header>
+    <div class="logo">
+      <img src="/images/logo.png" alt="MobileZone Logo">
+      <h1>MobileZone</h1>
+    </div>
+    <nav>
+      <a href="/">Home</a>
+      <a href="/products">Products</a>
+      <a href="/cart">Cart</a>
+      <a href="/login">Login</a>
+      <a href="/register">Register</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="product-details">
+      <a href="/products" class="back-link">← Back to Products</a>
+      <div class="details-container" id="detailsContainer">
+        <!-- Product details will be loaded here -->
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <p>&copy; 2025 MobileZone. All rights reserved.</p>
+  </footer>
+
+  <script src="/js/app.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', function() {
+      const productId = window.location.pathname.split('/').pop();
+      fetch(`/api/products/${productId}`)
+        .then(response => response.json())
+        .then(product => {
+          const container = document.getElementById('detailsContainer');
+          container.innerHTML = `
+            <div class="detail-layout">
+              <div class="detail-image">
+                <img src="${product.image}" alt="${product.name}">
+              </div>
+              <div class="detail-info">
+                <h1>${product.name}</h1>
+                <p class="category">Category: ${product.category}</p>
+                <p class="description">${product.description}</p>
+                <p class="stock-info">Stock Available: ${product.stock} units</p>
+                <p class="price-large">Price: <span>$${product.price}</span></p>
+                <div class="quantity-selector">
+                  <label for="quantity">Quantity:</label>
+                  <input type="number" id="quantity" min="1" max="${product.stock}" value="1">
+                </div>
+                <button onclick="addToCartWithQty('${product._id}', '${product.name}', ${product.price})" class="btn btn-large">Add to Cart</button>
+                <button onclick="goBack()" class="btn btn-secondary">Continue Shopping</button>
+              </div>
+            </div>
+          `;
+        })
+        .catch(error => console.error('Error loading product:', error));
+    });
+
+    function addToCartWithQty(productId, name, price) {
+      const quantity = parseInt(document.getElementById('quantity').value);
+      let cart = JSON.parse(localStorage.getItem('cart') || '[]');
+      const existingItem = cart.find(item => item.product === productId);
+      if (existingItem) {
+        existingItem.quantity += quantity;
+      } else {
+        cart.push({ product: productId, name, price, quantity });
+      }
+      localStorage.setItem('cart', JSON.stringify(cart));
+      alert(`Added ${quantity} ${quantity > 1 ? 'items' : 'item'} to cart!`);
+    }
+
+    function goBack() {
+      window.location.href = '/products';
+    }
+  </script>
+</body>
+</html>
